@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C Spire Fleet Policy | Company Vehicle Drivers</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue: #00c0f3;
+    --steel: #0f3d58;
+    --onyx: #131e29;
+    --orange: #FF6720;
+    --bg: #f0f2f5;
+    --body: #325268;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Source Sans 3', sans-serif; background: var(--bg); color: var(--body); min-height: 100vh; }
+
+  /* DASH BG */
+  .dash-bg { position: fixed; bottom: 0; left: 0; right: 0; height: 100px; background: var(--onyx); z-index: 0; }
+  .dash-bg::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg,var(--steel),var(--blue),var(--orange),var(--blue),var(--steel)); }
+
+  /* PROGRESS */
+  .progress-bar-wrap { position: fixed; top: 0; left: 0; right: 0; height: 5px; background: rgba(0,0,0,0.2); z-index: 100; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg,var(--orange),var(--blue)); transition: width 0.5s ease; border-radius: 0 3px 3px 0; }
+
+  /* HEADER */
+  .course-header { background: var(--onyx); padding: 18px 32px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 12px rgba(0,0,0,0.4); border-bottom: 2px solid var(--orange); }
+  .course-header h1 { font-family: 'Nunito', sans-serif; font-weight: 300; font-size: 1.1rem; color: var(--white); letter-spacing: 0.5px; }
+  .course-header h1 span { font-weight: 800; color: var(--orange); }
+  .badge { background: var(--orange); color: var(--white); font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.75rem; padding: 4px 14px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
+
+  /* LAYOUT */
+  .course-wrap { max-width: 820px; margin: 0 auto; padding: 40px 24px 150px; position: relative; z-index: 10; }
+  .screen { display: none; animation: slideIn 0.4s ease; }
+  .screen.active { display: block; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .card { background: var(--white); border-radius: 16px; padding: 40px 44px; box-shadow: 0 4px 24px rgba(15,61,88,0.12); margin-bottom: 24px; }
+
+  /* INTRO */
+  .intro-hero { background: linear-gradient(135deg,var(--onyx) 0%,#1e3a4f 100%); border-radius: 16px; padding: 56px 44px; text-align: center; margin-bottom: 24px; position: relative; overflow: hidden; }
+  .intro-hero::before { content: ''; position: absolute; top: -50px; left: -50px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,103,32,0.08); }
+  .road-icon { font-size: 64px; margin-bottom: 20px; display: block; }
+  .intro-hero h2 { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 2rem; color: var(--white); margin-bottom: 10px; }
+  .intro-hero h2 span { color: var(--orange); }
+  .intro-hero p { font-size: 1.05rem; color: rgba(255,255,255,0.75); line-height: 1.7; max-width: 520px; margin: 0 auto 28px; }
+  .course-meta { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; margin-bottom: 32px; }
+  .meta-chip { background: rgba(255,255,255,0.1); border-radius: 20px; padding: 6px 18px; font-size: 0.85rem; color: rgba(255,255,255,0.85); }
+  .meta-chip strong { color: var(--orange); }
+
+  /* TYPOGRAPHY */
+  .section-eyebrow { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--orange); margin-bottom: 8px; font-family: 'Nunito', sans-serif; }
+  .section-title { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 1.65rem; color: var(--steel); margin-bottom: 16px; line-height: 1.25; }
+  .section-intro { font-size: 1.05rem; line-height: 1.75; color: var(--body); margin-bottom: 28px; }
+
+  /* CALLOUT — title is inline-block, not block */
+  .callout { border-radius: 12px; padding: 20px 24px; margin: 20px 0; display: flex; gap: 16px; align-items: flex-start; }
+  .callout-info { background: rgba(0,192,243,0.08); border-left: 4px solid var(--blue); }
+  .callout-warn { background: rgba(255,103,32,0.08); border-left: 4px solid var(--orange); }
+  .callout-alert { background: rgba(15,61,88,0.06); border-left: 4px solid var(--steel); }
+  .callout-icon { font-size: 1.4rem; flex-shrink: 0; width: 28px; text-align: center; margin-top: 2px; }
+  .callout-text { font-size: 0.97rem; line-height: 1.7; flex: 1; }
+  .callout-title { font-family: 'Nunito', sans-serif; font-weight: 800; color: var(--steel); font-size: 1rem; display: block; margin-bottom: 4px; }
+
+  /* POLICY LIST — icon fixed width, text in its own flex child */
+  .policy-list { list-style: none; display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
+  .policy-list li { display: flex; gap: 0; align-items: flex-start; padding: 14px 18px; background: var(--bg); border-radius: 10px; font-size: 0.97rem; line-height: 1.65; }
+  .policy-list li .pl-icon { width: 32px; flex-shrink: 0; font-size: 1.1rem; padding-top: 2px; text-align: center; }
+  .policy-list li .pl-text { flex: 1; }
+
+  /* SCENARIO */
+  .scenario { background: linear-gradient(135deg,#f8f9ff 0%,#edf5ff 100%); border: 1.5px solid rgba(0,192,243,0.2); border-radius: 14px; padding: 28px 32px; margin: 24px 0; }
+  .scenario-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--orange); font-family: 'Nunito', sans-serif; margin-bottom: 10px; }
+  .scenario p { font-size: 1rem; line-height: 1.7; color: var(--body); }
+
+  /* TABS */
+  .tab-row { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .tab-btn { background: var(--bg); border: 2px solid transparent; border-radius: 8px; padding: 8px 18px; font-size: 0.88rem; font-family: 'Nunito', sans-serif; font-weight: 700; color: var(--body); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 7px; }
+  .tab-btn.active { background: var(--steel); color: var(--white); border-color: var(--steel); }
+  .tab-btn.viewed { border-color: #22c55e; }
+  .tab-btn.active.viewed { border-color: var(--steel); }
+  .tab-check { font-size: 0.85rem; display: none; }
+  .tab-btn.viewed .tab-check { display: inline; }
+  .tab-btn.active .tab-check { color: rgba(255,255,255,0.85); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* TAB PROGRESS PROMPT */
+  .tab-progress { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; font-size: 0.88rem; color: var(--body); font-family: 'Nunito', sans-serif; font-weight: 600; }
+  .tab-dots { display: flex; gap: 6px; }
+  .tab-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(15,61,88,0.18); transition: background 0.25s; }
+  .tab-dot.done { background: #22c55e; }
+  .tab-prompt-text { font-size: 0.85rem; color: rgba(50,82,104,0.65); font-style: italic; transition: color 0.3s; }
+  .tab-prompt-text.all-done { color: #16a34a; font-style: normal; font-weight: 700; }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+  @media (max-width:580px) { .grid-2 { grid-template-columns: 1fr; } }
+  .grid-card { background: var(--bg); border-radius: 12px; padding: 20px 22px; }
+  .grid-card h4 { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.95rem; color: var(--steel); margin-bottom: 8px; }
+  .grid-card p { font-size: 0.9rem; line-height: 1.6; color: var(--body); }
+
+  /* RESTRICTIONS */
+  .restrict-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 10px; margin: 16px 0; }
+  .restrict-item { background: rgba(255,103,32,0.06); border: 1.5px solid rgba(255,103,32,0.2); border-radius: 10px; padding: 12px 14px; font-size: 0.88rem; line-height: 1.55; display: flex; gap: 10px; align-items: flex-start; }
+  .restrict-item .ri-icon { flex-shrink: 0; width: 22px; text-align: center; }
+  .restrict-item .ri-text { flex: 1; }
+
+  /* CHECKLIST */
+  .checklist { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+  .checklist-item { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: var(--bg); border-radius: 8px; font-size: 0.93rem; cursor: pointer; transition: background 0.15s; user-select: none; }
+  .checklist-item:hover { background: rgba(0,192,243,0.07); }
+  .checklist-item.checked { background: rgba(34,197,94,0.08); }
+  .check-box { width: 22px; height: 22px; min-width: 22px; border-radius: 6px; border: 2px solid rgba(15,61,88,0.3); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; transition: all 0.2s; }
+  .checklist-item.checked .check-box { background: #22c55e; border-color: #22c55e; color: white; }
+
+  /* DISQUALIFIER */
+  .disq-list { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+  .disq-item { display: flex; gap: 0; background: rgba(255,103,32,0.05); border-radius: 10px; padding: 13px 16px; font-size: 0.93rem; line-height: 1.6; border-left: 3px solid var(--orange); }
+  .disq-item .pl-icon { width: 30px; flex-shrink: 0; font-size: 1.1rem; padding-top: 1px; text-align: center; }
+  .disq-item .pl-text { flex: 1; }
+
+  /* QUIZ */
+  .quiz-card { background: var(--white); border-radius: 16px; padding: 36px 40px; box-shadow: 0 4px 24px rgba(15,61,88,0.12); }
+  .quiz-question { font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 1.2rem; color: var(--steel); margin-bottom: 24px; line-height: 1.45; }
+  .quiz-options { display: flex; flex-direction: column; gap: 12px; }
+  .quiz-option { background: var(--bg); border: 2px solid transparent; border-radius: 10px; padding: 14px 20px; cursor: pointer; font-size: 0.97rem; line-height: 1.55; color: var(--body); transition: all 0.2s; text-align: left; font-family: 'Source Sans 3', sans-serif; }
+  .quiz-option:hover { border-color: var(--orange); background: rgba(255,103,32,0.06); }
+  .quiz-option.correct { border-color: #22c55e; background: rgba(34,197,94,0.08); color: #166534; pointer-events: none; }
+  .quiz-option.wrong { border-color: var(--orange); background: rgba(255,103,32,0.08); color: #c2410c; pointer-events: none; }
+  .quiz-option.disabled { pointer-events: none; opacity: 0.55; }
+  .quiz-feedback { display: none; margin-top: 20px; padding: 16px 20px; border-radius: 10px; font-size: 0.97rem; line-height: 1.65; }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct-fb { background: rgba(34,197,94,0.1); border-left: 4px solid #22c55e; color: #166534; }
+  .quiz-feedback.wrong-fb { background: rgba(255,103,32,0.1); border-left: 4px solid var(--orange); color: #9a3412; }
+
+  /* NAV */
+  .nav-row { display: flex; gap: 14px; margin-top: 32px; align-items: center; flex-wrap: wrap; }
+  .btn-primary { background: var(--orange); color: var(--white); font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.95rem; padding: 13px 32px; border-radius: 30px; border: none; cursor: pointer; letter-spacing: 0.5px; transition: all 0.2s; text-transform: uppercase; }
+  .btn-primary:hover { background: #e55c18; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,103,32,0.3); }
+  .btn-secondary { background: transparent; color: var(--steel); font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.9rem; padding: 12px 24px; border-radius: 30px; border: 2px solid rgba(15,61,88,0.25); cursor: pointer; transition: all 0.2s; }
+  .btn-secondary:hover { border-color: var(--steel); background: rgba(15,61,88,0.05); }
+  .next-btn { display: none; }
+  .next-btn.show { display: inline-block; }
+  .slide-counter { font-size: 0.82rem; color: rgba(50,82,104,0.55); font-family: 'Nunito', sans-serif; margin-left: auto; align-self: center; }
+
+  /* COMPLETION */
+  .completion-hero { text-align: center; padding: 20px 0; }
+  .completion-badge { width: 120px; height: 120px; background: linear-gradient(135deg,var(--orange) 0%,var(--steel) 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 52px; margin: 0 auto 28px; box-shadow: 0 8px 32px rgba(255,103,32,0.3); }
+  .completion-hero h2 { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 2rem; color: var(--steel); margin-bottom: 12px; }
+  .completion-hero p { font-size: 1.05rem; color: var(--body); line-height: 1.7; max-width: 480px; margin: 0 auto 32px; }
+  .completion-summary { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 32px; }
+  .summary-stat { background: var(--bg); border-radius: 12px; padding: 18px 28px; text-align: center; }
+  .summary-stat .number { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 2rem; color: var(--orange); }
+  .summary-stat .label { font-size: 0.85rem; color: var(--body); margin-top: 2px; }
+
+  /* COMPLETE BUTTON */
+  .btn-complete { background: linear-gradient(135deg,#22c55e,#16a34a); color: white; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 1rem; padding: 16px 40px; border-radius: 30px; border: none; cursor: pointer; letter-spacing: 0.5px; transition: all 0.2s; text-transform: uppercase; box-shadow: 0 4px 20px rgba(34,197,94,0.35); display: flex; align-items: center; gap: 10px; margin: 0 auto; }
+  .btn-complete:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(34,197,94,0.45); }
+  .btn-complete:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+  .complete-status { text-align: center; margin-top: 20px; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.95rem; min-height: 24px; }
+  .complete-status.success { color: #16a34a; }
+  .complete-status.error { color: var(--orange); }
+  .btn-retake { background: transparent; color: var(--steel); font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.9rem; padding: 11px 28px; border-radius: 30px; border: 2px solid rgba(15,61,88,0.3); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px; margin: 16px auto 0; }
+  .btn-retake:hover { border-color: var(--steel); background: rgba(15,61,88,0.05); transform: translateY(-1px); }
+  .completion-actions { display: flex; flex-direction: column; align-items: center; margin-bottom: 28px; }
+
+  .course-footer { text-align: center; padding: 16px 0 0; font-size: 0.8rem; color: rgba(50,82,104,0.5); }
+</style>
+</head>
+<body>
+
+<div class="progress-bar-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+
+<header class="course-header">
+  <h1>C Spire <span>Fleet Policy</span> Training</h1>
+  <span class="badge">Company Vehicle Drivers</span>
+</header>
+
+<div class="course-wrap">
+
+  <!-- SCREEN 0: INTRO -->
+  <div class="screen active" id="screen-0">
+    <div class="intro-hero">
+      <span class="road-icon">🚐</span>
+      <h2>You're in the Driver's Seat. <span>Own It.</span></h2>
+      <p>As a Company Vehicle Driver, you carry additional responsibilities beyond basic driving rules. This course covers what you need to know about operating, maintaining, and managing your assigned fleet vehicle.</p>
+      <div class="course-meta">
+        <span class="meta-chip">⏱ <strong>~12 min</strong></span>
+        <span class="meta-chip">📋 <strong>7 Sections</strong></span>
+        <span class="meta-chip">✅ <strong>3 Knowledge Checks</strong></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-eyebrow">Who This Applies To</div>
+      <div class="section-title">You Are a Company Vehicle Driver</div>
+      <p class="section-intro">Company Vehicle Drivers are C Spire employees who have been <strong>assigned a fleet vehicle</strong> as their primary vehicle. This course covers responsibilities specific to that assignment — on top of the standard driving policies that apply to all authorized drivers.</p>
+      <div class="grid-2">
+        <div class="grid-card"><h4>🔑 Vehicle Assignment</h4><p>You are the primary, authorized driver of your assigned C Spire fleet vehicle.</p></div>
+        <div class="grid-card"><h4>📋 Added Accountability</h4><p>You are responsible for the vehicle's condition, maintenance, mileage reporting, and proper use.</p></div>
+      </div>
+      <div class="callout callout-warn">
+        <span class="callout-icon">⚠️</span>
+        <div class="callout-text"><span class="callout-title">This Is a Highlights Course</span>This course does not replace the full Fleet Management Policy. You are responsible for knowing and following the complete policy. Use this course as a focused reminder of your specific responsibilities.</div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-primary" onclick="goTo(1)">Let's Drive →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 1: PERMITTED USE & MILEAGE -->
+  <div class="screen" id="screen-1">
+    <div class="card">
+      <div class="section-eyebrow">Section 1 of 7</div>
+      <div class="section-title">Permitted Use &amp; Mileage Reporting</div>
+      <p class="section-intro">Your Company vehicle is primarily for business travel. Some personal use is permitted — but it must be tracked, logged, and reported accurately. Tax implications apply.</p>
+      <div class="callout callout-info">
+        <span class="callout-icon">📍</span>
+        <div class="callout-text"><span class="callout-title">Tracking Devices Are Installed</span>Every fleet vehicle has a GPS tracking device that must remain plugged in at all times. Internal Audit periodically compares device data against your submitted mileage. Your supervisor monitors this data regularly.</div>
+      </div>
+      <p style="font-family:'Nunito',sans-serif; font-weight:700; color:var(--steel); margin: 20px 0 10px; font-size:1rem;">What Counts as Non-Business Mileage (you must log this):</p>
+      <ul class="policy-list">
+        <li><span class="pl-icon">🏠</span><span class="pl-text">Daily commute to and from work.</span></li>
+        <li><span class="pl-icon">🍽️</span><span class="pl-text">Travel to and from lunch — unless traveling between work sites.</span></li>
+        <li><span class="pl-icon">🛒</span><span class="pl-text">De minimis personal detours, such as stopping for groceries on the way home.</span></li>
+      </ul>
+      <div class="tab-row" id="tabRow">
+        <button class="tab-btn active viewed" id="tabBtn-ex1" onclick="showTab('ex1',this)"><span>Example A</span><span class="tab-check">✓</span></button>
+        <button class="tab-btn" id="tabBtn-ex2" onclick="showTab('ex2',this)"><span>Example B</span><span class="tab-check">✓</span></button>
+        <button class="tab-btn" id="tabBtn-ex3" onclick="showTab('ex3',this)"><span>On-Call Exception</span><span class="tab-check">✓</span></button>
+      </div>
+      <div class="tab-progress">
+        <div class="tab-dots">
+          <div class="tab-dot done" id="dot-ex1"></div>
+          <div class="tab-dot" id="dot-ex2"></div>
+          <div class="tab-dot" id="dot-ex3"></div>
+        </div>
+        <span class="tab-prompt-text" id="tabPrompt">Read all 3 examples to continue.</span>
+      </div>
+      <div class="tab-content active" id="tab-ex1">
+        <div class="scenario">
+          <div class="scenario-label">Mileage Example</div>
+          <p>An employee based in Gulfport drives from home (Biloxi) to the office, then to multiple customer sites, and returns home. <strong>Non-business mileage</strong> = morning commute (Biloxi → Gulfport) + evening commute (Gulfport → Biloxi). All on-the-job site travel = business mileage.</p>
+        </div>
+      </div>
+      <div class="tab-content" id="tab-ex2">
+        <div class="scenario">
+          <div class="scenario-label">Mileage Example</div>
+          <p>An employee based in Tupelo drives from home (Saltillo) to pick up a server, then to customer sites in Corinth, Columbus, and Starkville, then directly home. <strong>Non-business mileage</strong> = morning commute only (Saltillo → Tupelo). All other travel = business mileage.</p>
+        </div>
+      </div>
+      <div class="tab-content" id="tab-ex3">
+        <div class="scenario">
+          <div class="scenario-label">On-Call Exception</div>
+          <p>An employee on call drives to a personal event, gets an emergency call, responds to a customer site, and drives home. <strong>No non-business mileage is required</strong> because the employee is on call — continuous vehicle access is required during on-call periods.</p>
+        </div>
+      </div>
+      <div class="callout callout-alert">
+        <span class="callout-icon">📅</span>
+        <div class="callout-text"><span class="callout-title">Monthly Mileage Form Deadline</span>Submit your Vehicle Mileage Form by the 3rd business day following the close of each month. Find it on the C Spire intranet under Purchasing — Policies, Forms and Agreements. Non-business miles are taxed through payroll on the mid-month pay period.</div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-secondary" onclick="goTo(0)">← Back</button>
+        <button class="btn-primary" id="nextToFuel" onclick="goTo(2)" disabled style="opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none;">Next: Fuel Card →</button>
+        <span class="slide-counter">1 of 7</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: FUEL CARD + QUIZ 1 -->
+  <div class="screen" id="screen-2">
+    <div class="card">
+      <div class="section-eyebrow">Section 2 of 7</div>
+      <div class="section-title">Fuel Card Responsibilities</div>
+      <p class="section-intro">Each vehicle comes with an assigned fuel card. It's a company asset with strict rules — misuse is a terminable offense.</p>
+      <ul class="policy-list">
+        <li><span class="pl-icon">⛽</span><span class="pl-text">The fuel card must be used for <strong>all Company vehicle fuel purchases</strong>. Personal cards are for emergencies only and require manager approval.</span></li>
+        <li><span class="pl-icon">🔢</span><span class="pl-text">Only purchase <strong>87 octane or lower</strong> fuel — unless the vehicle manufacturer requires premium.</span></li>
+        <li><span class="pl-icon">🚫</span><span class="pl-text">The fuel card may <strong>not</strong> be used for other vehicles, unauthorized accessories, food, drinks, or any personal items.</span></li>
+        <li><span class="pl-icon">🔒</span><span class="pl-text">Keep the card secured at all times. If it is lost, stolen, or damaged, contact <strong>@CSpireFleet immediately</strong> to block the card and request a replacement.</span></li>
+      </ul>
+      <div class="callout callout-warn">
+        <span class="callout-icon">🚨</span>
+        <div class="callout-text"><span class="callout-title">Misuse = Termination Risk</span>Using the fuel card for personal items, unauthorized purchases, or another person's vehicle may result in disciplinary action up to and including termination of employment.</div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-secondary" onclick="goTo(1)">← Back</button>
+        <button class="btn-primary" onclick="showQuiz1()">Knowledge Check →</button>
+        <span class="slide-counter">2 of 7</span>
+      </div>
+    </div>
+    <div class="quiz-card" id="quiz1" style="display:none; margin-top:24px;">
+      <div class="section-eyebrow">Knowledge Check 1</div>
+      <div class="quiz-question">You stop for fuel on the way to a job site. The tank is full. You're hungry and decide to use the fuel card to grab a coffee and snack inside. This is:</div>
+      <div class="quiz-options" id="q1-options">
+        <button class="quiz-option" onclick="answerQ(this,'q1',false)">Acceptable — it's a minor purchase and you're on a business trip.</button>
+        <button class="quiz-option" onclick="answerQ(this,'q1',true)">A policy violation — the fuel card cannot be used for food, drinks, or personal items.</button>
+        <button class="quiz-option" onclick="answerQ(this,'q1',false)">Acceptable if the total is under $10.</button>
+        <button class="quiz-option" onclick="answerQ(this,'q1',false)">Acceptable as long as you reimburse the company later.</button>
+      </div>
+      <div class="quiz-feedback" id="q1-feedback"></div>
+      <div class="nav-row">
+        <button class="btn-primary next-btn" id="q1-next" onclick="goTo(3)">Next: Vehicle Restrictions →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: RESTRICTIONS -->
+  <div class="screen" id="screen-3">
+    <div class="card">
+      <div class="section-eyebrow">Section 3 of 7</div>
+      <div class="section-title">Vehicle Restrictions &amp; Prohibited Activities</div>
+      <p class="section-intro">Your fleet vehicle represents C Spire on every road it travels. What you do — or don't do — with it reflects directly on the company's brand and safety standards.</p>
+      <p style="font-family:'Nunito',sans-serif; font-weight:700; color:var(--steel); font-size:1rem; margin-bottom:12px;">Strictly Prohibited — At All Times:</p>
+      <div class="restrict-grid">
+        <div class="restrict-item"><span class="ri-icon">🐾</span><span class="ri-text">No pets in the vehicle</span></div>
+        <div class="restrict-item"><span class="ri-icon">🚬</span><span class="ri-text">No smoking, vaping, or tobacco — including with windows down</span></div>
+        <div class="restrict-item"><span class="ri-icon">🍺</span><span class="ri-text">No alcohol or illegal drugs transported</span></div>
+        <div class="restrict-item"><span class="ri-icon">🧲</span><span class="ri-text">No unauthorized decals, stickers, or magnetic signs</span></div>
+        <div class="restrict-item"><span class="ri-icon">🔧</span><span class="ri-text">No aftermarket remote starters</span></div>
+        <div class="restrict-item"><span class="ri-icon">🧳</span><span class="ri-text">No roof racks, bike carriers, or unauthorized mounts</span></div>
+        <div class="restrict-item"><span class="ri-icon">🛑</span><span class="ri-text">No hitchhikers</span></div>
+        <div class="restrict-item"><span class="ri-icon">☢️</span><span class="ri-text">No hazardous materials (except DOT-approved containers for business use)</span></div>
+      </div>
+      <div class="callout callout-info">
+        <span class="callout-icon">🏷️</span>
+        <div class="callout-text"><span class="callout-title">Brand Appearance Matters</span>Only approved C Spire branding and business-related decals are permitted. Fleet vehicles may not be altered or defaced in any manner.</div>
+      </div>
+      <div class="callout callout-alert">
+        <span class="callout-icon">👤</span>
+        <div class="callout-text"><span class="callout-title">Unauthorized Drivers Are Not Permitted</span>Your vehicle may only be driven by you or another C Spire Authorized Driver. Family members, domestic partners, contractors, and friends are not permitted. Allowing unauthorized use can result in termination and personal liability for repair costs.</div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-secondary" onclick="goTo(2)">← Back</button>
+        <button class="btn-primary" onclick="goTo(4)">Next: Maintenance &amp; Inspections →</button>
+        <span class="slide-counter">3 of 7</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 4: MAINTENANCE + CHECKLIST -->
+  <div class="screen" id="screen-4">
+    <div class="card">
+      <div class="section-eyebrow">Section 4 of 7</div>
+      <div class="section-title">Maintenance, Inspections &amp; Safe Operation</div>
+      <p class="section-intro">Keeping your vehicle in safe, working condition is your responsibility — not just Corporate Purchasing's. You drive it daily. You know it best.</p>
+      <ul class="policy-list">
+        <li><span class="pl-icon">🔍</span><span class="pl-text">Conduct a <strong>visual pre-trip inspection</strong> before driving each day. Any issue must be reported to your supervisor before proceeding.</span></li>
+        <li><span class="pl-icon">🛠️</span><span class="pl-text">Follow the manufacturer's maintenance schedule. Timely oil changes, brakes, tires, lights, and recalls are your responsibility to monitor.</span></li>
+        <li><span class="pl-icon">🚫</span><span class="pl-text">Do not operate a vehicle you believe to be unsafe until the issue is addressed and corrected.</span></li>
+        <li><span class="pl-icon">📋</span><span class="pl-text">Ensure vehicle registration, inspection stickers, and insurance certification are current and valid at all times.</span></li>
+        <li><span class="pl-icon">🧹</span><span class="pl-text">Keep the vehicle clean — inside and out. This is both a safety requirement and a brand standard.</span></li>
+      </ul>
+      <p style="font-family:'Nunito',sans-serif; font-weight:700; color:var(--steel); font-size:1rem; margin: 20px 0 6px;">Practice: Pre-Trip Inspection</p>
+      <p style="font-size:0.93rem; color:var(--body); margin-bottom:14px;">Tap each item below to check it off — just like you should each morning before you drive.</p>
+      <div class="checklist" id="inspectionList">
+        <div class="checklist-item" onclick="toggleCheck(this)"><div class="check-box"></div>Tires — no visible damage, properly inflated</div>
+        <div class="checklist-item" onclick="toggleCheck(this)"><div class="check-box"></div>Lights — headlights, brake lights, turn signals working</div>
+        <div class="checklist-item" onclick="toggleCheck(this)"><div class="check-box"></div>Mirrors — clean and properly adjusted</div>
+        <div class="checklist-item" onclick="toggleCheck(this)"><div class="check-box"></div>Windshield &amp; wipers — no cracks, wipers functional</div>
+        <div class="checklist-item" onclick="toggleCheck(this)"><div class="check-box"></div>Brakes — no unusual sounds or soft pedal feel</div>
+        <div class="checklist-item" onclick="toggleCheck(this)"><div class="check-box"></div>Fluid levels — no warning lights on dashboard</div>
+        <div class="checklist-item" onclick="toggleCheck(this)"><div class="check-box"></div>Exterior — no new damage, vehicle is clean</div>
+        <div class="checklist-item" onclick="toggleCheck(this)"><div class="check-box"></div>Interior — no trash, cargo properly secured</div>
+        <div class="checklist-item" onclick="toggleCheck(this)"><div class="check-box"></div>GPS tracking device — plugged in and functioning</div>
+        <div class="checklist-item" onclick="toggleCheck(this)"><div class="check-box"></div>Insurance card — current copy present in vehicle</div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-secondary" onclick="goTo(3)">← Back</button>
+        <button class="btn-primary" onclick="goTo(5)">Next: Key Control &amp; Theft Prevention →</button>
+        <span class="slide-counter">4 of 7</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 5: KEY CONTROL + THEFT + QUIZ 2 -->
+  <div class="screen" id="screen-5">
+    <div class="card">
+      <div class="section-eyebrow">Section 5 of 7</div>
+      <div class="section-title">Key Control &amp; Theft Prevention</div>
+      <p class="section-intro">Your vehicle is an asset worth tens of thousands of dollars. Protecting it starts with you.</p>
+      <div class="grid-2">
+        <div class="grid-card"><h4>🔑 Keys</h4><p>Never duplicate a key without Corporate Purchasing approval. Lost or stolen keys must be reported immediately to Security and @CSpirefleet. File a police report for stolen keys.</p></div>
+        <div class="grid-card"><h4>🔒 Locking Up</h4><p>Always lock the vehicle and apply the parking brake when leaving — even if it remains in sight. Roll windows up completely.</p></div>
+      </div>
+      <ul class="policy-list">
+        <li><span class="pl-icon">🚗</span><span class="pl-text">Never leave the vehicle running and unattended — ever.</span></li>
+        <li><span class="pl-icon">💡</span><span class="pl-text">When possible, park in well-lit, high-traffic, visible areas.</span></li>
+        <li><span class="pl-icon">💼</span><span class="pl-text">Remove valuables or hide them before leaving the vehicle.</span></li>
+        <li><span class="pl-icon">🎟️</span><span class="pl-text">In a fee garage, always take the pay ticket with you.</span></li>
+        <li><span class="pl-icon">🏗️</span><span class="pl-text">On job sites: doors locked and keys removed at all times when the vehicle is unoccupied.</span></li>
+      </ul>
+      <div class="callout callout-warn">
+        <span class="callout-icon">🔐</span>
+        <div class="callout-text"><span class="callout-title">If Doors Won't Lock</span>If the vehicle's door locks aren't functioning, you and your manager are responsible for getting them repaired promptly. A malfunctioning lock is not an acceptable ongoing condition.</div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-secondary" onclick="goTo(4)">← Back</button>
+        <button class="btn-primary" onclick="showQuiz2()">Knowledge Check →</button>
+        <span class="slide-counter">5 of 7</span>
+      </div>
+    </div>
+    <div class="quiz-card" id="quiz2" style="display:none; margin-top:24px;">
+      <div class="section-eyebrow">Knowledge Check 2</div>
+      <div class="quiz-question">You're stopping for a quick 5-minute task inside a customer's building. It's a safe neighborhood. Which of the following is acceptable?</div>
+      <div class="quiz-options" id="q2-options">
+        <button class="quiz-option" onclick="answerQ(this,'q2',false)">Leave the vehicle running with the AC on since it's hot and you'll be right back.</button>
+        <button class="quiz-option" onclick="answerQ(this,'q2',false)">Leave the vehicle unlocked — you can see it from the window.</button>
+        <button class="quiz-option" onclick="answerQ(this,'q2',true)">Turn off the engine, lock the vehicle, and take the keys with you.</button>
+        <button class="quiz-option" onclick="answerQ(this,'q2',false)">Leave the windows cracked and doors unlocked since you're only 5 minutes.</button>
+      </div>
+      <div class="quiz-feedback" id="q2-feedback"></div>
+      <div class="nav-row">
+        <button class="btn-primary next-btn" id="q2-next" onclick="goTo(6)">Next: Negligence &amp; Consequences →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 6: NEGLIGENCE + QUIZ 3 -->
+  <div class="screen" id="screen-6">
+    <div class="card">
+      <div class="section-eyebrow">Section 6 of 7</div>
+      <div class="section-title">Driver Negligence &amp; Consequences</div>
+      <p class="section-intro">Negligence isn't just a legal term — it has direct financial and employment consequences. Know what qualifies so you can avoid it.</p>
+      <p style="font-family:'Nunito',sans-serif; font-weight:700; color:var(--steel); font-size:1rem; margin-bottom:12px;">Examples of Driver Negligence:</p>
+      <ul class="policy-list">
+        <li><span class="pl-icon">⚡</span><span class="pl-text">Failing to promptly report an accident or significant damage to your manager and/or authorities.</span></li>
+        <li><span class="pl-icon">🔧</span><span class="pl-text">Failing to initiate repair of the vehicle in a timely and authorized manner.</span></li>
+        <li><span class="pl-icon">📋</span><span class="pl-text">Failing to complete required vehicle maintenance per the manufacturer's schedule.</span></li>
+        <li><span class="pl-icon">🧹</span><span class="pl-text">Failing to keep the vehicle clean inside and out.</span></li>
+        <li><span class="pl-icon">🔒</span><span class="pl-text">Failing to secure the vehicle and its contents — laptops, phones, inventory, demo equipment, and other company property.</span></li>
+        <li><span class="pl-icon">🔔</span><span class="pl-text">Failing to comply with manufacturer recall requirements.</span></li>
+      </ul>
+      <div class="callout callout-warn">
+        <span class="callout-icon">💰</span>
+        <div class="callout-text"><span class="callout-title">Financial Liability for Negligence</span>Driver negligence may result in you personally assuming up to 100% of repair costs — in addition to potential disciplinary action or termination. The company will seek recovery of costs tied to your negligence.</div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-secondary" onclick="goTo(5)">← Back</button>
+        <button class="btn-primary" onclick="showQuiz3()">Final Knowledge Check →</button>
+        <span class="slide-counter">6 of 7</span>
+      </div>
+    </div>
+    <div class="quiz-card" id="quiz3" style="display:none; margin-top:24px;">
+      <div class="section-eyebrow">Knowledge Check 3</div>
+      <div class="quiz-question">You notice a small but visible dent on your vehicle that appeared overnight — likely from a neighbor's car door. It's cosmetic and the vehicle is still drivable. What should you do?</div>
+      <div class="quiz-options" id="q3-options">
+        <button class="quiz-option" onclick="answerQ(this,'q3',false)">Nothing — it's minor cosmetic damage and didn't happen on company time.</button>
+        <button class="quiz-option" onclick="answerQ(this,'q3',false)">Get it fixed on your own at a local shop to avoid the paperwork.</button>
+        <button class="quiz-option" onclick="answerQ(this,'q3',true)">Report the damage to your manager and to FleetAccidentReporting@cspire.com promptly. All damage must be reported on the date it is discovered.</button>
+        <button class="quiz-option" onclick="answerQ(this,'q3',false)">Wait to see if the damage gets worse before reporting it.</button>
+      </div>
+      <div class="quiz-feedback" id="q3-feedback"></div>
+      <div class="nav-row">
+        <button class="btn-primary next-btn" id="q3-next" onclick="goTo(7)">View Completion →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 7: COMPLETION -->
+  <div class="screen" id="screen-7">
+    <div class="card">
+      <div class="completion-hero">
+        <div class="completion-badge">🏁</div>
+        <h2>Course Complete</h2>
+        <p>You've reviewed the C Spire Fleet Policy highlights for Company Vehicle Drivers. Click the button below to officially record your completion in Workday Learning.</p>
+        <div class="completion-summary">
+          <div class="summary-stat"><div class="number">7</div><div class="label">Sections Completed</div></div>
+          <div class="summary-stat"><div class="number">3</div><div class="label">Knowledge Checks</div></div>
+          <div class="summary-stat"><div class="number">100%</div><div class="label">Progress</div></div>
+        </div>
+      </div>
+      <div class="completion-actions">
+        <button class="btn-complete" id="completeBtn" onclick="markComplete()">
+          <span>🏁</span> Mark Course Complete
+        </button>
+        <div class="complete-status" id="completeStatus"></div>
+        <button class="btn-retake" onclick="retakeCourse()">
+          <span>↩️</span> Retake Course from Beginning
+        </button>
+      </div>
+      <div class="callout callout-info">
+        <span class="callout-icon">📖</span>
+        <div class="callout-text"><span class="callout-title">Read the Full Policy</span>This course highlighted key responsibilities for Company Vehicle Drivers. You are accountable for the complete C Spire Fleet Management Policy. Find it on the intranet under Purchasing — Policies, Forms and Agreements.</div>
+      </div>
+      <div class="callout callout-alert">
+        <span class="callout-icon">✍️</span>
+        <div class="callout-text"><span class="callout-title">Your Signature Commitments</span>Ensure your manager has your signed copies of Appendix A (Distracted Driving Policy) and Appendix B (Fleet Commitment Statement) on file before driving your assigned vehicle.</div>
+      </div>
+      <div class="callout callout-warn">
+        <span class="callout-icon">📅</span>
+        <div class="callout-text"><span class="callout-title">Monthly Reminder</span>Submit your Vehicle Mileage Form by the 3rd business day of each month. Late submissions have payroll tax implications.</div>
+      </div>
+    </div>
+    <div class="course-footer">© 2026 C Spire | Fleet Management Policy Training | Company Vehicle Drivers</div>
+  </div>
+
+</div>
+<div class="dash-bg"></div>
+
+<script>
+// ── SCORM 1.2 API WRAPPER ─────────────────────────────────────────────────
+var scormAPI = null;
+var scormInitialized = false;
+
+function findSCORM() {
+  var win = window;
+  for (var i = 0; i < 10; i++) {
+    if (win.API) return win.API;
+    if (!win.parent || win.parent === win) break;
+    win = win.parent;
+  }
+  return null;
+}
+
+function initSCORM() {
+  scormAPI = findSCORM();
+  if (scormAPI) {
+    var result = scormAPI.LMSInitialize('');
+    if (result === 'true' || result === true) {
+      scormInitialized = true;
+      scormAPI.LMSSetValue('cmi.core.lesson_status', 'incomplete');
+      scormAPI.LMSCommit('');
+    }
+  }
+}
+
+function markComplete() {
+  var btn = document.getElementById('completeBtn');
+  var status = document.getElementById('completeStatus');
+  btn.disabled = true;
+  btn.innerHTML = '<span>⏳</span> Recording...';
+
+  if (scormInitialized && scormAPI) {
+    try {
+      scormAPI.LMSSetValue('cmi.core.lesson_status', 'passed');
+      scormAPI.LMSSetValue('cmi.core.score.raw', '100');
+      scormAPI.LMSSetValue('cmi.core.score.min', '0');
+      scormAPI.LMSSetValue('cmi.core.score.max', '100');
+      scormAPI.LMSSetValue('cmi.core.session_time', getSessionTime());
+      scormAPI.LMSCommit('');
+      scormAPI.LMSFinish('');
+      btn.innerHTML = '<span>✅</span> Completion Recorded';
+      status.textContent = 'Your completion has been sent to Workday Learning.';
+      status.className = 'complete-status success';
+    } catch(e) {
+      btn.innerHTML = '<span>🏁</span> Mark Course Complete';
+      btn.disabled = false;
+      status.textContent = 'Unable to record to LMS. Please contact your administrator.';
+      status.className = 'complete-status error';
+    }
+  } else {
+    // Preview mode — no SCORM API present
+    setTimeout(function() {
+      btn.innerHTML = '<span>✅</span> Completion Recorded';
+      status.textContent = '(Preview mode) In Workday Learning, this will send your completion automatically.';
+      status.className = 'complete-status success';
+    }, 800);
+  }
+}
+
+var startTime = new Date();
+function getSessionTime() {
+  var seconds = Math.round((new Date() - startTime) / 1000);
+  var h = Math.floor(seconds / 3600);
+  var m = Math.floor((seconds % 3600) / 60);
+  var s = seconds % 60;
+  return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────
+var TOTAL = 7;
+var currentScreen = 0;
+
+function goTo(n) {
+  document.getElementById('screen-' + currentScreen).classList.remove('active');
+  currentScreen = n;
+  document.getElementById('screen-' + n).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('progressBar').style.width = ((n / TOTAL) * 100) + '%';
+}
+
+// ── TABS WITH REQUIRED VIEWING ────────────────────────────────────────────
+var tabsSeen = { ex1: true, ex2: false, ex3: false }; // ex1 is shown on load
+
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+
+  // Mark this tab as seen
+  tabsSeen[id] = true;
+  document.getElementById('tabBtn-' + id).classList.add('viewed');
+  document.getElementById('dot-' + id).classList.add('done');
+
+  // Check if all three have been seen
+  var allSeen = tabsSeen.ex1 && tabsSeen.ex2 && tabsSeen.ex3;
+  var nextBtn = document.getElementById('nextToFuel');
+  var prompt = document.getElementById('tabPrompt');
+
+  if (allSeen) {
+    nextBtn.disabled = false;
+    nextBtn.style.opacity = '1';
+    nextBtn.style.cursor = 'pointer';
+    nextBtn.style.boxShadow = '';
+    prompt.textContent = '✓ All examples reviewed — you\'re good to continue.';
+    prompt.className = 'tab-prompt-text all-done';
+  } else {
+    var remaining = [];
+    if (!tabsSeen.ex2) remaining.push('Example B');
+    if (!tabsSeen.ex3) remaining.push('On-Call Exception');
+    prompt.textContent = 'Still to read: ' + remaining.join(' and ') + '.';
+  }
+}
+
+// ── CHECKLIST ─────────────────────────────────────────────────────────────
+function toggleCheck(el) {
+  el.classList.toggle('checked');
+  el.querySelector('.check-box').textContent = el.classList.contains('checked') ? '✓' : '';
+}
+
+// ── QUIZ ──────────────────────────────────────────────────────────────────
+var quizMessages = {
+  q1: {
+    correct: '✅ <strong>Correct.</strong> The fleet fuel card is strictly for vehicle fuel — not food, drinks, or personal items of any amount. Any unauthorized purchase is a policy violation.',
+    wrong: '❌ <strong>Incorrect.</strong> The fuel card cannot be used for food, drinks, or personal items — no matter how small the purchase. Misuse may result in disciplinary action up to and including termination.'
+  },
+  q2: {
+    correct: '✅ <strong>Correct.</strong> The policy is clear: never leave the vehicle running and unattended, and always lock it — even for a brief stop, even if you can see it from nearby.',
+    wrong: '❌ <strong>Incorrect.</strong> C Spire\'s theft prevention policy requires the vehicle to be turned off, locked, and keys removed whenever it is unattended — regardless of how brief the absence or how safe the area appears.'
+  },
+  q3: {
+    correct: '✅ <strong>Correct.</strong> All vehicle damage must be reported to your manager and to FleetAccidentReporting@cspire.com on the date it is discovered — regardless of how minor or how it occurred.',
+    wrong: '❌ <strong>Incorrect.</strong> All damage must be reported on the date discovered. Failure to promptly report damage — regardless of cause or severity — is an example of driver negligence under the policy.'
+  }
+};
+
+function showQuiz1() {
+  var el = document.getElementById('quiz1');
+  el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function showQuiz2() {
+  var el = document.getElementById('quiz2');
+  el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function showQuiz3() {
+  var el = document.getElementById('quiz3');
+  el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function answerQ(btn, qid, correct) {
+  var opts = document.querySelectorAll('#' + qid + '-options .quiz-option');
+  opts.forEach(function(o) { o.classList.add('disabled'); });
+  var fb = document.getElementById(qid + '-feedback');
+  var msgs = quizMessages[qid];
+  if (correct) {
+    btn.classList.add('correct');
+    fb.className = 'quiz-feedback show correct-fb';
+    fb.innerHTML = msgs.correct;
+  } else {
+    btn.classList.add('wrong');
+    fb.className = 'quiz-feedback show wrong-fb';
+    fb.innerHTML = msgs.wrong;
+    opts.forEach(function(o) {
+      if (o.getAttribute('onclick').indexOf('true') !== -1) o.classList.add('correct');
+    });
+  }
+  document.getElementById(qid + '-next').classList.add('show');
+}
+
+// ── RETAKE ────────────────────────────────────────────────────────────────
+function retakeCourse() {
+  // Reset all three quizzes
+  ['q1','q2','q3'].forEach(function(qid) {
+    var opts = document.querySelectorAll('#' + qid + '-options .quiz-option');
+    opts.forEach(function(o) { o.className = 'quiz-option'; });
+    var fb = document.getElementById(qid + '-feedback');
+    fb.className = 'quiz-feedback';
+    fb.innerHTML = '';
+    document.getElementById(qid + '-next').classList.remove('show');
+  });
+
+  // Hide quiz panels
+  document.getElementById('quiz1').style.display = 'none';
+  document.getElementById('quiz2').style.display = 'none';
+  document.getElementById('quiz3').style.display = 'none';
+
+  // Reset tab tracker
+  tabsSeen = { ex1: true, ex2: false, ex3: false };
+  document.getElementById('tabBtn-ex1').classList.add('viewed');
+  document.getElementById('tabBtn-ex2').classList.remove('viewed');
+  document.getElementById('tabBtn-ex3').classList.remove('viewed');
+  document.getElementById('dot-ex1').classList.add('done');
+  document.getElementById('dot-ex2').classList.remove('done');
+  document.getElementById('dot-ex3').classList.remove('done');
+  document.getElementById('tabPrompt').textContent = 'Read all 3 examples to continue.';
+  document.getElementById('tabPrompt').className = 'tab-prompt-text';
+  var nextBtn = document.getElementById('nextToFuel');
+  nextBtn.disabled = true;
+  nextBtn.style.opacity = '0.4';
+  nextBtn.style.cursor = 'not-allowed';
+  nextBtn.style.boxShadow = 'none';
+  // Reset to first tab
+  document.querySelectorAll('.tab-content').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('tab-ex1').classList.add('active');
+  document.getElementById('tabBtn-ex1').classList.add('active');
+
+  // Reset inspection checklist
+  document.querySelectorAll('#inspectionList .checklist-item').forEach(function(item) {
+    item.classList.remove('checked');
+    item.querySelector('.check-box').textContent = '';
+  });
+
+  // Reset complete button
+  var btn = document.getElementById('completeBtn');
+  btn.disabled = false;
+  btn.innerHTML = '<span>🏁</span> Mark Course Complete';
+  document.getElementById('completeStatus').textContent = '';
+  document.getElementById('completeStatus').className = 'complete-status';
+
+  // Reset timer
+  startTime = new Date();
+
+  // Go back to screen 0
+  goTo(0);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+window.addEventListener('load', initSCORM);
+</script>
+</body>
+</html>
